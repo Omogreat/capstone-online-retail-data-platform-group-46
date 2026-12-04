@@ -1,0 +1,125 @@
+version: 2
+
+models:
+
+  # CUSTOMER DIMENSION
+  - name: dim_customers
+    description: "Customer dimension containing customer profile information."
+
+    columns:
+      - name: customer_key
+        description: "Surrogate key for each customer."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        description: "Original customer identifier from the source."
+        data_tests:
+          - unique
+          - not_null
+
+  # PRODUCT DIMENSION
+  - name: dim_products
+    description: "Product dimension containing product and pricing information."
+
+    columns:
+      - name: product_key
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+
+  # CATEGORY DIMENSION
+  - name: dim_categories
+    description: "Product category dimension."
+
+    columns:
+      - name: category_key
+        data_tests:
+          - unique
+          - not_null
+
+      - name: category_id
+        data_tests:
+          - unique
+          - not_null
+
+  # DATE DIMENSION
+  - name: dim_dates
+    description: "Date dimension containing calendar attributes."
+
+    columns:
+      - name: date_key
+        data_tests:
+          - unique
+          - not_null
+
+      - name: date_day
+        data_tests:
+          - unique
+          - not_null
+
+  # SALES FACT TABLE
+  - name: fact_sales
+    description: "Sales fact table containing individual retail order items."
+
+    columns:
+      - name: sales_key
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_item_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+
+      - name: product_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+
+      - name: category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categories')
+                field: category_key
+
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_dates')
+                field: date_key
+
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - completed
+                  - complete
+                  - shipped
+                  - processing
+                  - cancelled
+                  - pending
+                  - refunded
