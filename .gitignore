@@ -1,0 +1,22 @@
+# Python virtual environment
+.venv/
+
+# Environment variables and secrets
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Python and ETL logs
+logs/
+*.log
+
+# dbt generated files
+dbt_project/retail_analytics/target/
+dbt_project/retail_analytics/logs/
+dbt_project/retail_analytics/dbt_packages/
+
+# Operating system files
+.DS_Store
+Thumbs.db
