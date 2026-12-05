@@ -123,3 +123,34 @@ models:
                   - cancelled
                   - pending
                   - refunded
+  # PAYMENT FACT TABLE
+  - name: fact_payments
+    description: "Payment fact table containing individual customer payment transactions."
+
+    columns:
+      - name: payment_id
+        description: "Unique identifier for each payment transaction."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        description: "Order associated with the payment."
+        data_tests:
+          - not_null
+
+      - name: payment_status
+        description: "Current status of the payment transaction."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - successful
+                  - failed
+                  - pending
+                  - refunded
+
+      - name: amount
+        description: "Amount associated with the payment."
+        data_tests:
+          - not_null
