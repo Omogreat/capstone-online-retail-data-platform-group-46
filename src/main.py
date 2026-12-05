@@ -205,12 +205,15 @@ def load_table(
         ORDER BY updated_at
     """)
 
-    total_records = 0
-    chunk_number = 0
+
 
     @retry_database_operation
-    def extract_chunks():
-        return pd.read_sql_query(
+    def extract_and_load_chunks():
+
+        total_loaded = 0
+        current_chunk = 0
+
+        for chunk in pd.read_sql_query(
             query,
             source_engine,
             params={
@@ -218,31 +221,33 @@ def load_table(
                 "cutoff": cutoff
             },
             chunksize=CHUNK_SIZE
-        )
+        ):
 
-    chunks = extract_chunks()
+            if chunk.empty:
+                continue
 
-    for chunk in chunks:
+            current_chunk += 1
 
-        if chunk.empty:
-            continue
+            upsert_data(
+                chunk,
+                table_name,
+                primary_key,
+                target_engine
+            )
 
-        chunk_number += 1
+            records_loaded = len(chunk)
+            total_loaded += records_loaded
 
-        upsert_data(
-            chunk,
-            table_name,
-            primary_key,
-            target_engine
-        )
+            logger.info(
+                f"{table_name}: Chunk {current_chunk} "
+                f"loaded ({records_loaded} records)."
+            )
 
-        records_loaded = len(chunk)
-        total_records += records_loaded
+        return total_loaded
 
-        logger.info(
-            f"{table_name}: Chunk {chunk_number} "
-            f"loaded ({records_loaded} records)."
-        )
+    total_records = extract_and_load_chunks()
+
+
 
     # Advance watermark only after successful loading.
     update_watermark(
