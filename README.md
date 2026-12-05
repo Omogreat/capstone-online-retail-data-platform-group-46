@@ -83,9 +83,10 @@ Examples:
 
 Contains the analytical star schema.
 
-**Fact table:**
+**Fact tables:**
 
-- `analytics.fact_sales`
+- `analytics.fact_sales` — stores sales transactions at the order-item level.
+- `analytics.fact_payments` — stores payment transaction records for payment performance analysis.
 
 **Dimension tables:**
 
@@ -94,7 +95,97 @@ Contains the analytical star schema.
 - `analytics.dim_categories`
 - `analytics.dim_dates`
 
-The fact table has one record per order item and connects to the four dimension tables through surrogate keys.
+The `fact_sales` table contains one record per order item and connects to four dimension tables through surrogate keys.
+
+The `fact_payments` table contains individual payment transaction records, including payment method, payment status, transaction reference, payment amount, and payment timestamps. It supports payment performance and transaction analysis.
+
+## Warehouse Entity Relationship Diagram (ERD)
+### Fact Tables and Grain
+
+- `analytics.fact_sales`: One record per order item (individual product line).
+- `analytics.fact_payments`: One record per payment transaction.
+
+### Design Decision
+
+The warehouse uses a star-schema design for sales analysis. The payments fact table is maintained separately to support payment transaction and performance analysis.
+
+The diagram below illustrates the sales star schema and the separate payments fact table.
+
+```mermaid
+erDiagram
+    DIM_CUSTOMERS ||--o{ FACT_SALES : "customer_key"
+    DIM_PRODUCTS ||--o{ FACT_SALES : "product_key"
+    DIM_CATEGORIES ||--o{ FACT_SALES : "category_key"
+    DIM_DATES ||--o{ FACT_SALES : "date_key"
+
+    DIM_CUSTOMERS {
+        varchar customer_key PK
+        bigint customer_id
+        varchar full_name
+        varchar email
+        date signup_date
+        boolean is_active
+    }
+
+    DIM_PRODUCTS {
+        varchar product_key PK
+        bigint product_id
+        integer category_id
+        varchar sku
+        varchar product_name
+        numeric unit_price
+        numeric cost_price
+    }
+
+    DIM_CATEGORIES {
+        varchar category_key PK
+        integer category_id
+        varchar category_name
+        varchar description
+    }
+
+    DIM_DATES {
+        integer date_key PK
+        date date_day
+        integer year
+        integer quarter
+        integer month
+        varchar month_name
+        integer day
+        varchar day_name
+        boolean is_weekend
+    }
+
+    FACT_SALES {
+        varchar sales_key PK
+        bigint order_item_id
+        bigint order_id
+        varchar customer_key FK
+        varchar product_key FK
+        varchar category_key FK
+        integer date_key FK
+        integer quantity
+        numeric unit_price
+        numeric discount_pct
+        numeric gross_amount
+        numeric discount_amount
+        numeric net_sales_amount
+        varchar order_status
+        timestamptz updated_at
+    }
+
+    FACT_PAYMENTS {
+        bigint payment_id PK
+        bigint order_id
+        varchar payment_method
+        varchar payment_status
+        numeric amount
+        varchar transaction_ref
+        timestamptz paid_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
 
 ## Data Quality and Testing
 
@@ -111,7 +202,7 @@ The project includes:
 
 The dbt test suite contains 29 tests, all of which passed during validation.
 
-Identified source-data quality findings are documented in `docs/data_quality_findings.md`.
+Identified source-data quality findings are documented in `docs/data_quality.md`.
 
 ## SQL Business Analytics
 
@@ -119,12 +210,7 @@ Five SQL analysis queries were developed.
 
 | File | Analysis |
 |---|---|
-| `01_monthly_revenue_growth.sql` | Monthly revenue and growth using LAG |
-| `02_top_5_products_per_category.sql` | Top five products per category |
-| `03_customer_lifetime_value.sql` | Customer lifetime value and segmentation |
-| `04_payment_success_rate.sql` | Payment success rate by payment method |
-| `05_new_vs_returning_customers.sql` | Monthly new and returning customers |
-
+| `analysis_queries.sql` | Five business analysis queries covering revenue, products, customers, payments, and customer retention |
 ## Selected Business Insights
 
 The analysis produced the following findings:
@@ -156,21 +242,17 @@ retail-data-platform/
 │
 ├── docs/
 │   ├── project_architecture.md
-│   ├── data_warehouse_erd.md
-│   └── data_quality_findings.md
+│   ├── warehouse_erd.md
+│   └── data_quality.md
 │
 ├── logs/
 │
 ├── sql/
-│   ├── 01_monthly_revenue_growth.sql
-│   ├── 02_top_5_products_per_category.sql
-│   ├── 03_customer_lifetime_value.sql
-│   ├── 04_payment_success_rate.sql
-│   └── 05_new_vs_returning_customers.sql
+│   └── analysis_queries.sql
 │
 ├── src/
 │   ├── database.py
-│   ├── load_all_tables.py
+│   ├── main.py
 │   └── other inspection and validation scripts
 │
 ├── tests/
@@ -242,7 +324,7 @@ Never commit database passwords or other credentials to GitHub.
 From the project root:
 
 ```bash
-python src/load_all_tables.py
+python src/main.py
 ```
 
 ### 6. Run dbt Transformations
@@ -286,8 +368,8 @@ Open the SQL files in the `sql/` directory using pgAdmin 4 and execute the queri
 Additional project documentation is available in the `docs/` directory:
 
 - `project_architecture.md`
-- `data_warehouse_erd.md`
-- `data_quality_findings.md`
+- `warehouse_erd.md`
+- `data_quality.md`
 
 ## Project Objectives
 
