@@ -12,11 +12,51 @@ The ultimate goal is to transform raw retail data into structured analytical dat
 
 The platform follows this architecture:
 
-**Supabase PostgreSQL → Python ETL Pipeline → Local PostgreSQL Data Warehouse → dbt Transformations → SQL Analytics**
+```mermaid
+flowchart TD
+    A["Supabase PostgreSQL<br/>Source Database: shop schema"]
+    B["Python ETL Pipeline"]
+    C["Local PostgreSQL Data Warehouse<br/>retail_warehouse"]
+    D["Staging Schema<br/>7 Raw Source Tables"]
+    E["dbt Staging Layer<br/>Cleaning and Standardization"]
+    F["dbt Intermediate Layer<br/>Business Logic and Transformations"]
+    G["dbt Marts Layer<br/>Dimensional Data Models"]
+
+    H["fact_sales"]
+    I["fact_payments"]
+    J["dim_customers"]
+    K["dim_products"]
+    L["dim_categories"]
+    M["dim_dates"]
+
+    N["SQL Analytics<br/>5 Business Questions"]
+
+    A -->|"Data Extraction"| B
+    B -->|"Full and Incremental Loads"| C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+
+    G --> H
+    G --> I
+    G --> J
+    G --> K
+    G --> L
+    G --> M
+
+    H --> N
+    I --> N
+    J --> N
+    K --> N
+    L --> N
+    M --> N
+```
+
 
 ### Architecture Components
 
-#### 1. Source Database
+#### A. Source Database
 
 - Technology: Supabase PostgreSQL.
 - Schema: `shop`.
@@ -31,7 +71,7 @@ The platform follows this architecture:
 - Serves as the original source of retail data.
 - The source database is read-only from the pipeline's perspective.
 
-#### 2. Python ETL Pipeline
+#### B. Python ETL Pipeline
 
 Python handles data extraction and loading.
 
@@ -47,7 +87,7 @@ Key responsibilities include:
 - Applying retry mechanisms to database operations.
 - Recording pipeline activities through logging.
 
-#### 3. Data Warehouse
+#### C. Data Warehouse
 
 Technology: PostgreSQL.
 
@@ -67,52 +107,109 @@ Seven staging tables are maintained:
 - `staging.order_items`
 - `staging.payments`
 
-#### 4. Data Transformation
+#### D. Data Transformation
 
 Technology: dbt Core with the PostgreSQL adapter.
 
 dbt transforms the raw staging data into analytical models through three logical layers:
 
-**Staging Layer**
+##### i. Staging Layer
 
-Cleans and standardizes source data.
+Cleans and standardizes the seven source tables, applying consistent naming conventions, data type handling, and data quality rules.
 
-**Intermediate Layer**
+##### ii. Intermediate Layer
 
 Combines related datasets and performs business calculations.
 
-Examples include enriched order items, customer order summaries, and monthly sales performance.
+Examples include:
 
-**Marts Layer**
+- Enriched order items
+- Customer order summaries
+- Monthly sales performance
+
+##### iii. Marts Layer
 
 Creates analytical tables using a dimensional data model.
 
-The main analytical tables include:
+**Incremental Processing**
 
-- `dim_customers`
-- `dim_products`
-- `dim_categories`
-- `dim_dates`
-- `fact_sales`
+The `analytics.fact_sales` model uses dbt incremental materialization to process new and updated order item records without rebuilding the entire fact table on every execution.
 
-The fact table connects to the dimension tables through surrogate keys.
+The incremental implementation uses:
 
-#### 5. Data Quality and Testing
+- **Materialization:** `incremental`
+- **Unique Key:** `order_item_id`
+- **Incremental Strategy:** `delete+insert`
+- **Incremental Watermark:** `updated_at`
 
-Data quality is maintained through:
+During incremental execution, the model identifies records whose `updated_at` timestamps are greater than or equal to the latest eligible timestamp already stored in the fact table.
 
-- Primary key validation.
-- Duplicate record checks.
-- Null value checks.
-- Referential integrity checks.
-- dbt uniqueness tests.
-- dbt not-null tests.
-- dbt relationship tests.
-- dbt accepted-values tests.
+A timestamp boundary also excludes records with future-dated `updated_at` values to prevent invalid timestamps from entering the analytical model.
 
-The project also documents identified source-data quality issues.
+The implementation was validated through a practical test:
 
-#### 6. SQL Analytics
+1. An existing staging record was modified by changing its quantity from 1 to 2.
+2. The `fact_sales` model was executed incrementally.
+3. The existing fact record was successfully replaced with the updated record.
+4. A full refresh confirmed that future-dated records were excluded.
+5. A subsequent incremental execution successfully processed one updated record.
+
+Final validation confirmed:
+
+- Total fact records: 3,636.
+- Unique order item records: 3,636.
+- Future-dated records: 0.
+- Duplicate order item records: 0.
+
+This demonstrates that the incremental model can process updates while maintaining record uniqueness and excluding future-dated records.
+
+**Limitation:** The timestamp-based incremental strategy relies on the `updated_at` value to identify new and modified records. Records arriving late with timestamps older than the existing watermark may not be captured during subsequent incremental runs.
+
+**Fact tables**
+
+- `analytics.fact_sales` – Stores sales transactions at the order-item grain.
+- `analytics.fact_payments` – Stores individual payment transactions at the payment grain.
+
+**Dimension tables**
+
+- `analytics.dim_customers`
+- `analytics.dim_products`
+- `analytics.dim_categories`
+- `analytics.dim_dates`
+
+The fact tables connect to relevant dimensions through surrogate keys where applicable.
+
+
+#### E. Data Warehouse Design
+
+The analytical warehouse follows a dimensional modelling approach using a star-schema design.
+
+It contains two fact tables representing separate business processes.
+
+**Sales fact table**
+
+`analytics.fact_sales`
+
+Grain: One record per order item (individual product line).
+
+Connected dimensions:
+
+- `analytics.dim_customers`
+- `analytics.dim_products`
+- `analytics.dim_categories`
+- `analytics.dim_dates`
+
+**Payments fact table**
+
+`analytics.fact_payments`
+
+Grain: One record per payment transaction.
+
+This table supports payment performance analysis, including payment success rates by payment method.
+
+Separating sales and payment transactions, prevents different business processes from being incorrectly combined into a single fact table.
+
+#### F. SQL Analytics
 
 SQL is used to extract business insights from the analytical warehouse.
 
@@ -123,6 +220,23 @@ Five analytical queries were developed:
 3. Customer lifetime value and segmentation.
 4. Payment success rate by payment method.
 5. New versus returning customers by month.
+
+#### G. Data Quality and Testing
+
+Data quality is maintained through validation checks during extraction, loading, and transformation.
+
+The project implements:
+
+- Primary key and uniqueness validation.
+- Null value checks.
+- Duplicate record detection.
+- Referential integrity checks.
+- Accepted-value validation.
+- dbt schema tests, including `unique`, `not_null`, `relationships`, and `accepted_values`.
+
+A total of 34 dbt data tests are implemented to validate the analytical models.
+
+Source data quality findings, including future `updated_at` timestamps identified in the `shop.order_items` table, are documented in `docs/data_quality.md`.
 
 ## 3. Data Flow
 
@@ -154,24 +268,8 @@ The platform follows this processing sequence:
 | Git and GitHub | Version control and project hosting |
 | pgAdmin 4 | Database management |
 
-## 5. Data Warehouse Design
 
-The analytical warehouse follows a star-schema design.
-
-The central fact table is:
-
-`analytics.fact_sales`
-
-It connects to four dimension tables:
-
-- `analytics.dim_customers`
-- `analytics.dim_products`
-- `analytics.dim_categories`
-- `analytics.dim_dates`
-
-This structure makes it easier to analyze sales by customer, product, category, and date.
-
-## 6. Expected Business Value
+## 5. Expected Business Value
 
 The platform helps retail business stakeholders:
 
@@ -182,6 +280,6 @@ The platform helps retail business stakeholders:
 - Evaluate payment method performance.
 - Monitor customer acquisition and retention.
 
-## 7. Conclusion
+## 6. Conclusion
 
 The Online Retail Data Platform demonstrates an end-to-end data engineering workflow, covering data extraction, loading, transformation, data quality validation, dimensional modelling, and business analytics.

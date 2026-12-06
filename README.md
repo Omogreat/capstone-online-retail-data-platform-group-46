@@ -200,7 +200,7 @@ The project includes:
 - dbt relationship tests.
 - dbt accepted-values tests.
 
-The dbt test suite contains 29 tests, all of which passed during validation.
+The dbt test suite contains 34 automated data quality tests, all of which passed during the latest validation.
 
 Identified source-data quality findings are documented in `docs/data_quality.md`.
 

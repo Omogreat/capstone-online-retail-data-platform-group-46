@@ -42,9 +42,11 @@ LEFT JOIN {{ ref('dim_categories') }} AS dcat
 LEFT JOIN {{ ref('dim_dates') }} AS dd
     ON oi.order_date::DATE = dd.date_day
 
+WHERE oi.updated_at <= CURRENT_TIMESTAMP
+
 {% if is_incremental() %}
 
-WHERE oi.updated_at >= (
+AND oi.updated_at >= (
 
     SELECT COALESCE(
         MAX(existing_fact.updated_at),
