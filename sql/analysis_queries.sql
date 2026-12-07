@@ -15,7 +15,7 @@ WITH monthly_revenue AS (
     INNER JOIN analytics.dim_dates AS dd
         ON f.date_key = dd.date_key
 
-    WHERE f.order_status IN ('completed', 'complete')
+    WHERE f.order_status IN ('completed')
 
     GROUP BY 1
 ),
@@ -84,7 +84,7 @@ WITH product_revenue AS (
     INNER JOIN analytics.dim_categories AS dc
         ON f.category_key = dc.category_key
 
-    WHERE f.order_status IN ('completed', 'complete')
+    WHERE f.order_status IN ('completed')
 
     GROUP BY
         dc.category_name,
@@ -141,7 +141,7 @@ WITH customer_order_totals AS (
 
     FROM analytics.fact_sales
 
-    WHERE order_status IN ('completed', 'complete')
+    WHERE order_status IN ('completed')
 
     GROUP BY
         customer_key,
@@ -288,7 +288,7 @@ WITH customer_monthly_orders AS (
     FROM analytics.fact_sales AS f
     INNER JOIN analytics.dim_dates AS dd
         ON f.date_key = dd.date_key
-    WHERE f.order_status IN ('completed', 'complete')
+    WHERE f.order_status IN ('completed')
     GROUP BY
         f.customer_key,
         DATE_TRUNC('month', dd.date_day)::DATE

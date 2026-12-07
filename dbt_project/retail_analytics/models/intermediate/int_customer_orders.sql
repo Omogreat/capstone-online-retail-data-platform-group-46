@@ -6,12 +6,12 @@ WITH customer_order_summary AS (
         COUNT(DISTINCT order_id) AS total_orders,
 
         COUNT(DISTINCT order_id) FILTER (
-            WHERE status IN ('completed', 'complete')
+            WHERE status IN ('completed')
         ) AS completed_orders,
 
         SUM(
             CASE
-                WHEN status IN ('completed', 'complete')
+                WHEN status IN ('completed')
                 THEN total_amount
                 ELSE 0
             END

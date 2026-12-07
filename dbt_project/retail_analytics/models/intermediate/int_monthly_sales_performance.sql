@@ -12,7 +12,7 @@ WITH monthly_sales AS (
     INNER JOIN {{ ref('dim_dates') }} AS dd
         ON f.date_key = dd.date_key
 
-    WHERE f.order_status IN ('completed', 'complete')
+    WHERE f.order_status IN ('completed')
 
     GROUP BY 1
 

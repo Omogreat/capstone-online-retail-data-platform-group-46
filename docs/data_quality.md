@@ -44,7 +44,30 @@ The following checks were performed:
 
 The results indicate that payment records have unique identifiers, required order references, and no negative payment amounts.
 
-## 3. dbt Data Quality Tests
+## 3. Order Status Standardization
+
+During data quality inspection, two equivalent order status values were identified in the source orders data: `complete` and `completed`.
+
+To maintain consistent status values across the warehouse, the `stg_orders` staging model was updated to standardize both values as `completed` using a SQL CASE expression.
+
+### Handling
+
+- Original values: `complete` and `completed`.
+- Standardized value: `completed`.
+- Combined records in staging before standardization: 959 orders.
+- Records in `fact_sales` previously carrying the `complete` status: 175.
+
+After updating the staging model, the downstream models were rebuilt and `fact_sales` was fully refreshed to apply the correction to existing records.
+
+### Validation
+
+A subsequent inspection of `analytics.fact_sales` confirmed that no records with the old `complete` status remained.
+
+The total number of fact records remained unchanged at 3,636.
+
+The original source data was not modified.
+
+## 4. dbt Data Quality Tests
 
 The dbt project includes automated data quality tests covering:
 
@@ -65,10 +88,12 @@ Latest test execution:
 
 All 34 dbt data quality tests passed successfully.
 
-## 4. Overall Validation Summary
+## 5. Overall Validation Summary
 
 The project applies data quality checks at both the extraction and transformation stages.
 
-Future-dated source timestamps are handled through a controlled incremental extraction cutoff, while dbt tests validate the integrity and consistency of the analytical warehouse.
+Future-dated source timestamps are handled through a controlled incremental extraction cutoff. Payment records are inspected for identifier integrity and invalid amounts, while inconsistent order statuses are standardized during staging.
+
+dbt tests validate the integrity and consistency of the analytical warehouse.
 
 The latest dbt test execution completed successfully with all 34 tests passing.
