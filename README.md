@@ -10,7 +10,25 @@ The platform extracts data from a Supabase PostgreSQL database, loads it into a 
 
 ## Architecture
 
-**Supabase PostgreSQL → Python ETL Pipeline → PostgreSQL Data Warehouse → dbt Transformations → SQL Analytics**
+```mermaid
+flowchart TD
+    A["Supabase PostgreSQL<br/>Source Database"]
+    B["Python ETL Pipeline<br/>Extraction and Loading"]
+    C["PostgreSQL Data Warehouse<br/>retail_warehouse"]
+    D["dbt Transformations"]
+    E["Staging Layer"]
+    F["Intermediate Layer"]
+    G["Analytics Marts"]
+    H["SQL Business Analytics"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+```
 
 ### Architecture Components
 
@@ -81,7 +99,7 @@ Examples:
 
 ### 3. Marts Layer
 
-Contains the analytical star schema.
+The marts layer contains the analytical star schema, with its models materialized in the PostgreSQL analytics schema.
 
 **Fact tables:**
 
@@ -100,6 +118,9 @@ The `fact_sales` table contains one record per order item and connects to four d
 The `fact_payments` table contains individual payment transaction records, including payment method, payment status, transaction reference, payment amount, and payment timestamps. It supports payment performance and transaction analysis.
 
 ## Warehouse Entity Relationship Diagram (ERD)
+
+[View the Warehouse ERD](docs/warehouse_erd.md)
+
 ### Fact Tables and Grain
 
 - `analytics.fact_sales`: One record per order item (individual product line).
@@ -189,28 +210,42 @@ erDiagram
 
 ## Data Quality and Testing
 
-The project includes:
+The project applies data quality checks at both the source-data inspection and transformation stages.
 
+**Source Data Validation:**
 - Candidate primary key validation.
 - Duplicate record checks.
 - Null value checks.
 - Referential integrity checks.
-- dbt uniqueness tests.
-- dbt not-null tests.
-- dbt relationship tests.
-- dbt accepted-values tests.
+
+**Automated dbt Tests:**
+- Uniqueness tests.
+- Not-null tests.
+- Relationship tests.
+- Accepted-values tests.
 
 The dbt test suite contains 34 automated data quality tests, all of which passed during the latest validation.
 
-Identified source-data quality findings are documented in `docs/data_quality.md`.
+Identified source-data quality issues and their corresponding resolutions are documented in `docs/data_quality.md`.
+
+## dbt Lineage Graph
+
+The dbt lineage graph illustrates the dependencies between source definitions, staging models, intermediate models, and analytical marts.
+
+![dbt Lineage Graph](docs/dbt_lineage_graph.png)
 
 ## SQL Business Analytics
 
-Five SQL analysis queries were developed.
+The project includes five SQL business analysis queries, consolidated in `sql/analysis_queries.sql`.
 
-| File | Analysis |
+| Analysis | Description |
 |---|---|
-| `analysis_queries.sql` | Five business analysis queries covering revenue, products, customers, payments, and customer retention |
+| Monthly Revenue and Growth | Analyzes monthly revenue performance and month-over-month growth. |
+| Top 5 Products per Category | Identifies the five highest-performing products in each product category. |
+| Customer Lifetime Value | Evaluates customer spending and categorizes customers based on their lifetime value. |
+| Payment Success Rate | Compares payment success rates across different payment methods. |
+| New vs Returning Customers | Analyzes monthly customer acquisition and retention patterns. |
+
 ## Selected Business Insights
 
 The analysis produced the following findings:
@@ -241,10 +276,11 @@ retail-data-platform/
 │       └── dbt_project.yml
 │
 ├── docs/
+│   ├── cover_page.md
 │   ├── project_architecture.md
 │   ├── warehouse_erd.md
-│   └── data_quality.md
-│
+│   ├── data_quality.md
+│   └── dbt_lineage_graph.png
 ├── logs/
 │
 ├── sql/
@@ -253,11 +289,20 @@ retail-data-platform/
 ├── src/
 │   ├── database.py
 │   ├── main.py
-│   └── other inspection and validation scripts
+│   ├── full_load.py
+│   ├── load_categories.py
+│   ├── inspect_primary_keys.py
+│   ├── inspect_row_counts.py
+│   ├── inspect_constraints.py
+│   ├── inspect_table_structure.py
+│   ├── inspect_data_integrity.py
+│   ├── inspect_source.py
+│   ├── inspect_update_dates.py
+│   ├── test_both_connections.py
+│   └── test_database_connection.py
 │
 ├── tests/
 │
-├── .env
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -341,6 +386,12 @@ Validate the dbt connection:
 dbt debug
 ```
 
+Load the seed data:
+
+```bash
+dbt seed
+```
+
 Run the transformations:
 
 ```bash
@@ -353,16 +404,15 @@ Run the automated tests:
 dbt test
 ```
 
-Load the seed data:
-
-```bash
-dbt seed
-```
-
 ### 7. Run SQL Analytics
 
-Open the SQL files in the `sql/` directory using pgAdmin 4 and execute the queries against the warehouse.
+Return to the project root:
 
+```bash
+cd /c/Users/user/retail-data-platform
+```
+
+Open `sql/analysis_queries.sql` in pgAdmin 4 and execute the queries against the warehouse.
 ## Documentation
 
 Additional project documentation is available in the `docs/` directory:
@@ -388,4 +438,8 @@ This project demonstrates practical experience with:
 
 ## Conclusion
 
-The Online Retail Data Platform demonstrates an end-to-end data engineering workflow, transforming raw retail data into reliable analytical datasets and meaningful business insights.
+The Online Retail Data Platform demonstrates an end-to-end data engineering workflow, integrating Python, PostgreSQL, and dbt to extract, load, transform, and validate retail data.
+
+The project transforms raw source data into structured analytical datasets using a dimensional warehouse design, automated data quality testing, and SQL business analytics.
+
+The resulting platform provides reliable data for evaluating sales performance, customer behaviour, product performance, and payment trends, demonstrating how data engineering supports data-driven business decisions.
