@@ -436,6 +436,7 @@ To execute the queries:
 
 Additional project documentation is available in the `docs/` directory:
 
+- `cover_page.md`
 - `project_architecture.md`
 - `warehouse_erd.md`
 - `data_quality.md`
