@@ -2,9 +2,11 @@
 
 ## 1. Overview
 
-The analytical warehouse follows a star-schema design.
+The analytical warehouse follows a star-schema design, with two fact tables: `analytics.fact_sales` and `analytics.fact_payments`.
 
-The central fact table is `analytics.fact_sales`, which connects to four dimension tables.
+The central sales fact table, `analytics.fact_sales`, connects to four dimension tables: `analytics.dim_customers`, `analytics.dim_products`, `analytics.dim_categories`, and `analytics.dim_dates`.
+
+The `analytics.fact_payments` table stores payment transaction details associated with retail orders.
 
 ## 2. Visual Star Schema
 
@@ -83,8 +85,9 @@ erDiagram
         timestamptz updated_at
     }
 ```
+`FACT_SALES` forms the central sales star schema with four dimension tables. `FACT_PAYMENTS` is a separate fact table that stores payment transaction details.
 
-## 3. Fact Table
+## 3. Fact Tables
 
 ### analytics.fact_sales
 
@@ -105,6 +108,22 @@ erDiagram
 | net_sales_amount | Sales after discounts |
 | order_status | Order status |
 | updated_at | Last source update timestamp |
+
+### analytics.fact_payments
+
+Stores payment transaction details associated with retail orders.
+
+| Column | Description |
+|---|---|
+| payment_id | Original payment transaction identifier and primary key |
+| order_id | Associated order identifier |
+| payment_method | Payment method used |
+| payment_status | Payment transaction status |
+| amount | Payment amount |
+| transaction_ref | Payment transaction reference |
+| paid_at | Payment timestamp |
+| created_at | Record creation timestamp |
+| updated_at | Last record update timestamp |
 
 ## 4. Dimension Tables
 
@@ -149,7 +168,11 @@ Business date: `date_day`
 | category_key | dim_categories.category_key | Many-to-One |
 | date_key | dim_dates.date_key | Many-to-One |
 
-## 6. Grain of the Fact Table
+The relationships above describe the sales star schema. `fact_payments` retains its original `order_id` to associate payment transactions with retail orders.
+
+## 6. Grain of the Fact Tables
+
+### analytics.fact_sales
 
 The grain of `fact_sales` is one record per order item.
 
@@ -157,10 +180,19 @@ Each row represents an individual product line within a retail order.
 
 The `order_item_id` identifies the original order item, while `sales_key` provides its surrogate identifier.
 
-## 7. Benefits of the Star Schema
+### analytics.fact_payments
 
-- Simplifies analytical queries.
-- Makes reporting easier.
+The grain of `fact_payments` is one record per payment transaction.
+
+Each row represents an individual payment transaction associated with an order.
+
+The `payment_id` uniquely identifies each payment record.
+
+## 7. Benefits of the Warehouse Design
+
+- Simplifies analytical queries and reporting.
 - Separates measurable business events from descriptive information.
-- Supports analysis across customers, products, categories, and dates.
-- Improves the organization of analytical datasets.
+- Supports sales analysis across customers, products, categories, and dates.
+- Supports payment analysis by payment method, status, and transaction amount.
+- Organizes analytical data into clearly defined fact and dimension tables.
+- Provides a foundation for business intelligence and reporting.
