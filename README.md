@@ -321,13 +321,13 @@ retail-data-platform/
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-github-repository-url>
+git clone https://github.com/Omogreat/capstone-online-retail-data-platform-group-46.git
 ```
 
 Navigate into the project:
 
 ```bash
-cd retail-data-platform
+cd capstone-online-retail-data-platform-group-46
 ```
 
 ### 2. Create a Virtual Environment
