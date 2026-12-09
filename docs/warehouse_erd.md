@@ -70,6 +70,18 @@ erDiagram
         varchar order_status
         timestamptz updated_at
     }
+
+    FACT_PAYMENTS {
+        bigint payment_id PK
+        bigint order_id
+        varchar payment_method
+        varchar payment_status
+        numeric amount
+        varchar transaction_ref
+        timestamptz paid_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
 ```
 
 ## 3. Fact Table
