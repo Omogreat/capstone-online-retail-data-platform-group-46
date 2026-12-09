@@ -356,7 +356,23 @@ python -m pip install dbt-postgres
 
 ### 4. Configure Environment Variables
 
-Create a `.env` file in the project root containing the required source and target PostgreSQL connection settings.
+Create a `.env` file in the project root directory and add the required source and target PostgreSQL connection settings.
+
+```env
+# Supabase source database
+SOURCE_DB_USER=your_source_username
+SOURCE_DB_PASSWORD=your_source_password
+SOURCE_DB_HOST=your_source_host
+SOURCE_DB_PORT=5432
+SOURCE_DB_NAME=your_source_database
+
+# Local PostgreSQL target database
+TARGET_DB_USER=your_local_username
+TARGET_DB_PASSWORD=your_local_password
+TARGET_DB_HOST=localhost
+TARGET_DB_PORT=5432
+TARGET_DB_NAME=retail_warehouse
+```
 
 Configure the dbt profile separately in:
 
@@ -406,13 +422,16 @@ dbt test
 
 ### 7. Run SQL Analytics
 
-Return to the project root:
+The project includes five SQL business analysis queries in `sql/analysis_queries.sql`.
 
-```bash
-cd /c/Users/user/retail-data-platform
-```
+To execute the queries:
 
-Open `sql/analysis_queries.sql` in pgAdmin 4 and execute the queries against the warehouse.
+1. Open pgAdmin 4 and connect to your local PostgreSQL server.
+2. Select the `retail_warehouse` database.
+3. Open the Query Tool.
+4. Open `sql/analysis_queries.sql` in the Query Tool.
+5. Execute the queries individually to view the results of each business analysis.
+
 ## Documentation
 
 Additional project documentation is available in the `docs/` directory:
